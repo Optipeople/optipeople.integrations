@@ -1,0 +1,115 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/Optipeople/optipeople.integrations/schemas/iot-hub/envelope.schema.json",
+  "title": "OptiCloud IoT Hub message envelope",
+  "description": "Generic envelope for every device-to-cloud message, published with QoS 1 to devices/<DEVICE_ID>/messages/events/$.ct=application%2Fjson&$.ce=utf-8. Type-specific rules are in the per-inputType schemas in this folder.",
+  "type": "object",
+  "required": [
+    "time",
+    "inputType",
+    "functions"
+  ],
+  "properties": {
+    "time": {
+      "type": "string",
+      "format": "date-time",
+      "description": "Send time of the message. ISO 8601 timestamp. Send UTC with 'Z' and millisecond precision, e.g. 2026-11-25T08:30:00.000Z. Offsets are accepted; naive local time without zone is not recommended."
+    },
+    "inputType": {
+      "type": "string",
+      "enum": [
+        "MachineState",
+        "PartCounter",
+        "Telemetry",
+        "BatchSetting",
+        "Heartbeat"
+      ],
+      "description": "Message type, case as shown. All functions[] entries are of this type. The legacy value 'Output' must not be used."
+    },
+    "functions": {
+      "type": "array",
+      "minItems": 1,
+      "description": "Entries of the message's inputType.",
+      "items": {
+        "type": "object",
+        "required": [
+          "deviceId",
+          "name",
+          "value",
+          "time"
+        ],
+        "properties": {
+          "deviceId": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 15,
+            "description": "Device id OptiCloud uses to find the machine: the connecting device id, or a child id '<master>-<n>' behind a proxy device. Spell the key 'deviceId'."
+          },
+          "name": {
+            "type": "string",
+            "description": "Meaning depends on inputType: 'state', counter internal name, telemetry identifier, order number, or '' for Heartbeat."
+          },
+          "value": {
+            "type": "string",
+            "description": "Always a string, also for numbers."
+          },
+          "time": {
+            "type": "string",
+            "format": "date-time",
+            "description": "Event time; this is the time OptiCloud registers. Must not be in the future. ISO 8601 timestamp. Send UTC with 'Z' and millisecond precision, e.g. 2026-11-25T08:30:00.000Z. Offsets are accepted; naive local time without zone is not recommended."
+          },
+          "type": {
+            "type": "string",
+            "description": "Telemetry only: value type code."
+          },
+          "e": {
+            "type": "string",
+            "description": "BatchSetting only: expected speed in units per hour."
+          },
+          "expectedSpeed": {
+            "type": "string",
+            "description": "BatchSetting only: synonym of 'e'. Prefer 'e'."
+          },
+          "totalAmountToProduce": {
+            "type": "string",
+            "description": "BatchSetting only: order quantity. Sent by gateways (OptiGateV2 sends '0'); effect unconfirmed (open question O5)."
+          },
+          "customFields": {
+            "type": "array",
+            "description": "BatchSetting only: order custom fields as {n, v}.",
+            "items": {
+              "type": "object",
+              "required": [
+                "n",
+                "v"
+              ],
+              "properties": {
+                "n": {
+                  "type": "string"
+                },
+                "v": {
+                  "type": "string"
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  },
+  "additionalProperties": false,
+  "examples": [
+    {
+      "time": "2026-11-25T08:30:00.000Z",
+      "inputType": "PartCounter",
+      "functions": [
+        {
+          "deviceId": "OM00000",
+          "name": "Counter",
+          "value": "12",
+          "time": "2026-11-25T08:30:00.000Z"
+        }
+      ]
+    }
+  ]
+}

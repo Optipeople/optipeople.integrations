@@ -1,0 +1,96 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/Optipeople/optipeople.integrations/schemas/iot-hub/part-counter.schema.json",
+  "title": "OptiCloud IoT Hub PartCounter message",
+  "description": "Part counter deltas (produced, rejected, running hours, length). Several counters may share one message. See docs/data/counters.md.",
+  "type": "object",
+  "required": [
+    "time",
+    "inputType",
+    "functions"
+  ],
+  "properties": {
+    "time": {
+      "type": "string",
+      "format": "date-time",
+      "description": "Send time of the message. ISO 8601 timestamp. Send UTC with 'Z' and millisecond precision, e.g. 2026-11-25T08:30:00.000Z. Offsets are accepted; naive local time without zone is not recommended."
+    },
+    "inputType": {
+      "const": "PartCounter",
+      "description": "Message type. One type per message."
+    },
+    "functions": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "required": [
+          "deviceId",
+          "name",
+          "value",
+          "time"
+        ],
+        "properties": {
+          "deviceId": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 15,
+            "description": "Device id OptiCloud uses to find the machine: the connecting device id, or a child id '<master>-<n>' behind a proxy device. Spell the key 'deviceId'."
+          },
+          "name": {
+            "type": "string",
+            "minLength": 1,
+            "description": "Part counter internal name exactly as configured on the machine, e.g. 'Counter', 'Meter', 'Drifttimer'."
+          },
+          "value": {
+            "type": "string",
+            "pattern": "^-?[0-9]+(\\.[0-9]+)?$",
+            "not": {
+              "pattern": "^-?0+(\\.0+)?$"
+            },
+            "description": "Delta since the last message, not a running total. Positive = produced, negative = rejected. Decimals allowed with '.'. Must not be 0.",
+            "examples": [
+              "12",
+              "-1",
+              "1.274"
+            ]
+          },
+          "time": {
+            "type": "string",
+            "format": "date-time",
+            "description": "Event time. Two entries for the same counter must not share a timestamp; put rejects 1 s earlier. ISO 8601 timestamp. Send UTC with 'Z' and millisecond precision, e.g. 2026-11-25T08:30:00.000Z. Offsets are accepted; naive local time without zone is not recommended."
+          }
+        },
+        "additionalProperties": false
+      },
+      "description": "One or more entries of this inputType. Batch entries here to stay under 1 message per 5 s per device."
+    }
+  },
+  "additionalProperties": false,
+  "examples": [
+    {
+      "time": "2026-11-25T08:31:00.000Z",
+      "inputType": "PartCounter",
+      "functions": [
+        {
+          "deviceId": "OM00000",
+          "name": "Counter",
+          "value": "-1",
+          "time": "2026-11-25T08:30:59.000Z"
+        },
+        {
+          "deviceId": "OM00000",
+          "name": "Counter",
+          "value": "12",
+          "time": "2026-11-25T08:31:00.000Z"
+        },
+        {
+          "deviceId": "OM00000",
+          "name": "Meter",
+          "value": "1.274",
+          "time": "2026-11-25T08:31:00.000Z"
+        }
+      ]
+    }
+  ]
+}

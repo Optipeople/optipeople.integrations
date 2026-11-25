@@ -1,0 +1,74 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/Optipeople/optipeople.integrations/schemas/iot-hub/heartbeat.schema.json",
+  "title": "OptiCloud IoT Hub Heartbeat message",
+  "description": "Liveness signal. Send at startup and every 10 minutes. Readable via DataExport/GetHeartbeats.",
+  "type": "object",
+  "required": [
+    "time",
+    "inputType",
+    "functions"
+  ],
+  "properties": {
+    "time": {
+      "type": "string",
+      "format": "date-time",
+      "description": "Send time of the message. ISO 8601 timestamp. Send UTC with 'Z' and millisecond precision, e.g. 2026-11-25T08:30:00.000Z. Offsets are accepted; naive local time without zone is not recommended."
+    },
+    "inputType": {
+      "const": "Heartbeat",
+      "description": "Message type. One type per message."
+    },
+    "functions": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "required": [
+          "deviceId",
+          "name",
+          "value",
+          "time"
+        ],
+        "properties": {
+          "deviceId": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 15,
+            "description": "Device id OptiCloud uses to find the machine: the connecting device id, or a child id '<master>-<n>' behind a proxy device. Spell the key 'deviceId'."
+          },
+          "name": {
+            "const": "",
+            "description": "Empty string."
+          },
+          "value": {
+            "const": "0",
+            "description": "Always '0'."
+          },
+          "time": {
+            "type": "string",
+            "format": "date-time",
+            "description": "Time of the heartbeat. ISO 8601 timestamp. Send UTC with 'Z' and millisecond precision, e.g. 2026-11-25T08:30:00.000Z. Offsets are accepted; naive local time without zone is not recommended."
+          }
+        },
+        "additionalProperties": false
+      },
+      "description": "One or more entries of this inputType. Batch entries here to stay under 1 message per 5 s per device."
+    }
+  },
+  "additionalProperties": false,
+  "examples": [
+    {
+      "time": "2026-11-25T08:30:00.000Z",
+      "inputType": "Heartbeat",
+      "functions": [
+        {
+          "deviceId": "OM00000",
+          "name": "",
+          "value": "0",
+          "time": "2026-11-25T08:30:00.000Z"
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,40 @@
+# OptiPeople integrations
+
+> How to send data (orders, batches, items, machines, machine states, stop causes, counters, telemetry, master data) into OptiPeople's OptiCloud platform. For AI agents building connectors.
+
+## Start
+- [AGENTS.md](AGENTS.md): rules and reading order
+- [Overview](docs/overview.md): data model, the four channels, decision matrix
+
+## Channels
+- [IoT Hub / MQTT](docs/channels/iot-hub.md): device messages (MachineState, PartCounter, Telemetry, BatchSetting, Heartbeat)
+- [Main REST API](docs/channels/rest-api.md): api.optipeople.dk, service-account login, response envelope
+- [External API](docs/channels/external-api.md): dataexport.optipeople.dk, Opti access code
+- [MCP](docs/channels/mcp.md): mcp.optipeople.dk, send_* tools
+
+## Data
+- [Orders and batches](docs/data/orders-and-batches.md)
+- [Items](docs/data/items.md)
+- [Machines and devices](docs/data/machines.md)
+- [Machine states](docs/data/machine-states.md)
+- [Stop causes](docs/data/stop-causes.md)
+- [Counters](docs/data/counters.md)
+- [Telemetry](docs/data/telemetry.md)
+- [Master data lists](docs/data/master-data-lists.md)
+- [Operators and tasks](docs/data/operators-and-tasks.md)
+
+## Guides
+- [Service account](docs/guides/service-account.md)
+- [Connector checklist](docs/guides/connector-checklist.md)
+- [Verify and troubleshoot](docs/guides/verify-and-troubleshoot.md)
+- [Gotchas](docs/guides/gotchas.md)
+
+## Reference
+- [Scan-station case](docs/reference/scan-station-case.md): a manufacturer's scan stations writing to lists
+- [Existing integrations](docs/reference/existing-integrations.md)
+- [Open questions](docs/reference/open-questions.md)
+- [Sources](docs/reference/sources.md)
+- [Glossary](docs/reference/glossary.md)
+- [JSON Schemas](schemas/iot-hub/)
+- [Examples](examples/)
+- [OptiPeople API swagger](openapi/README.md): where to get it (IP-restricted), how to search it

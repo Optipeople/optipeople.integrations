@@ -1,0 +1,12 @@
+.env
+.env.*
+*.pem
+*.key
+settings.json
+node_modules/
+__pycache__/
+*.pyc
+.DS_Store
+
+# Never commit a copy of the OptiPeople swagger (see openapi/README.md)
+openapi/*.json

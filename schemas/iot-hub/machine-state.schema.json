@@ -1,0 +1,81 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/Optipeople/optipeople.integrations/schemas/iot-hub/machine-state.schema.json",
+  "title": "OptiCloud IoT Hub MachineState message",
+  "description": "Machine running / stopped / stop-reason message. Send on change only. See docs/data/machine-states.md.",
+  "type": "object",
+  "required": [
+    "time",
+    "inputType",
+    "functions"
+  ],
+  "properties": {
+    "time": {
+      "type": "string",
+      "format": "date-time",
+      "description": "Send time of the message. ISO 8601 timestamp. Send UTC with 'Z' and millisecond precision, e.g. 2026-11-25T08:30:00.000Z. Offsets are accepted; naive local time without zone is not recommended."
+    },
+    "inputType": {
+      "const": "MachineState",
+      "description": "Message type. One type per message."
+    },
+    "functions": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "required": [
+          "deviceId",
+          "name",
+          "value",
+          "time"
+        ],
+        "properties": {
+          "deviceId": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 15,
+            "description": "Device id OptiCloud uses to find the machine: the connecting device id, or a child id '<master>-<n>' behind a proxy device. Spell the key 'deviceId'."
+          },
+          "name": {
+            "const": "state",
+            "description": "Always 'state'."
+          },
+          "value": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 80,
+            "description": "'Runtime' (running), 'Downtime' (stopped, no reason), 'Stopped' or 'Offline' (accepted; exact OEE meaning unconfirmed), or any other text = stopped with that stop reason. The 80-character limit is the MCP tool's (verified there, inferred for IoT Hub). How the text is matched to configured stop causes is unconfirmed.",
+            "examples": [
+              "Runtime",
+              "Downtime",
+              "Missing Material"
+            ]
+          },
+          "time": {
+            "type": "string",
+            "format": "date-time",
+            "description": "When the state changed. May be back-dated. ISO 8601 timestamp. Send UTC with 'Z' and millisecond precision, e.g. 2026-11-25T08:30:00.000Z. Offsets are accepted; naive local time without zone is not recommended."
+          }
+        },
+        "additionalProperties": false
+      },
+      "description": "One or more entries of this inputType. Batch entries here to stay under 1 message per 5 s per device."
+    }
+  },
+  "additionalProperties": false,
+  "examples": [
+    {
+      "time": "2026-11-25T09:12:04.250Z",
+      "inputType": "MachineState",
+      "functions": [
+        {
+          "deviceId": "OM00000",
+          "name": "state",
+          "value": "Missing Material",
+          "time": "2026-11-25T09:12:04.250Z"
+        }
+      ]
+    }
+  ]
+}

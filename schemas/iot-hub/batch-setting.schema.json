@@ -1,0 +1,124 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/Optipeople/optipeople.integrations/schemas/iot-hub/batch-setting.schema.json",
+  "title": "OptiCloud IoT Hub BatchSetting message",
+  "description": "Start an order / batch / unit on the machine at functions[].time. There is no end message; the next BatchSetting replaces the current one. See docs/data/orders-and-batches.md.",
+  "type": "object",
+  "required": [
+    "time",
+    "inputType",
+    "functions"
+  ],
+  "properties": {
+    "time": {
+      "type": "string",
+      "format": "date-time",
+      "description": "Send time of the message. ISO 8601 timestamp. Send UTC with 'Z' and millisecond precision, e.g. 2026-11-25T08:30:00.000Z. Offsets are accepted; naive local time without zone is not recommended."
+    },
+    "inputType": {
+      "const": "BatchSetting",
+      "description": "Message type. One type per message."
+    },
+    "functions": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "required": [
+          "deviceId",
+          "name",
+          "value",
+          "time"
+        ],
+        "properties": {
+          "deviceId": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 15,
+            "description": "Device id OptiCloud uses to find the machine: the connecting device id, or a child id '<master>-<n>' behind a proxy device. Spell the key 'deviceId'."
+          },
+          "name": {
+            "type": "string",
+            "minLength": 1,
+            "pattern": "^\\S(.*\\S)?$",
+            "description": "Order / batch / unit number. Must not be empty. No leading or trailing spaces."
+          },
+          "value": {
+            "type": "string",
+            "enum": [
+              "startBatch",
+              "StartBatch"
+            ],
+            "description": "'startBatch'. 'StartBatch' is also sent by one gateway and appears to be accepted (case-insensitive matching inferred). Prefer 'startBatch'."
+          },
+          "e": {
+            "type": "string",
+            "pattern": "^[0-9]+(\\.[0-9]+)?$",
+            "description": "Optional expected speed in units per hour. Omit to keep the speed already set for this order in the portal."
+          },
+          "expectedSpeed": {
+            "type": "string",
+            "description": "Optional synonym of 'e' in the backend DTO. Prefer 'e'."
+          },
+          "totalAmountToProduce": {
+            "type": "string",
+            "pattern": "^[0-9]+(\\.[0-9]+)?$",
+            "description": "Optional order quantity. Sent by gateways (OptiGateV2 sends '0'); whether OptiCloud stores it is unconfirmed (open question O5)."
+          },
+          "customFields": {
+            "type": "array",
+            "description": "Optional order custom fields. Fields must be configured on the machine.",
+            "items": {
+              "type": "object",
+              "required": [
+                "n",
+                "v"
+              ],
+              "properties": {
+                "n": {
+                  "type": "string",
+                  "minLength": 1,
+                  "description": "Custom field name as configured."
+                },
+                "v": {
+                  "type": "string",
+                  "description": "Value."
+                }
+              },
+              "additionalProperties": false
+            }
+          },
+          "time": {
+            "type": "string",
+            "format": "date-time",
+            "description": "Time the order starts on the machine. Send it before the counts of this order. ISO 8601 timestamp. Send UTC with 'Z' and millisecond precision, e.g. 2026-11-25T08:30:00.000Z. Offsets are accepted; naive local time without zone is not recommended."
+          }
+        },
+        "additionalProperties": false
+      },
+      "description": "One or more entries of this inputType. Batch entries here to stay under 1 message per 5 s per device."
+    }
+  },
+  "additionalProperties": false,
+  "examples": [
+    {
+      "time": "2026-11-25T08:30:00.000Z",
+      "inputType": "BatchSetting",
+      "functions": [
+        {
+          "deviceId": "OM00000",
+          "name": "9025410002",
+          "value": "startBatch",
+          "e": "100",
+          "time": "2026-11-25T08:30:00.000Z",
+          "customFields": [
+            {
+              "n": "OrderNo",
+              "v": "9649952"
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

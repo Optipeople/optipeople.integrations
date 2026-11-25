@@ -1,0 +1,95 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/Optipeople/optipeople.integrations/schemas/iot-hub/telemetry.schema.json",
+  "title": "OptiCloud IoT Hub Telemetry message",
+  "description": "Process values. Batch all tags sampled together in one message. Took 5-7 minutes to show in OptiCloud in one project (inferred from one field log). See docs/data/telemetry.md.",
+  "type": "object",
+  "required": [
+    "time",
+    "inputType",
+    "functions"
+  ],
+  "properties": {
+    "time": {
+      "type": "string",
+      "format": "date-time",
+      "description": "Send time of the message. ISO 8601 timestamp. Send UTC with 'Z' and millisecond precision, e.g. 2026-11-25T08:30:00.000Z. Offsets are accepted; naive local time without zone is not recommended."
+    },
+    "inputType": {
+      "const": "Telemetry",
+      "description": "Message type. One type per message."
+    },
+    "functions": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "required": [
+          "deviceId",
+          "name",
+          "value",
+          "type",
+          "time"
+        ],
+        "properties": {
+          "deviceId": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 15,
+            "description": "Device id OptiCloud uses to find the machine: the connecting device id, or a child id '<master>-<n>' behind a proxy device. Spell the key 'deviceId'."
+          },
+          "name": {
+            "type": "string",
+            "minLength": 1,
+            "pattern": "^[^A-Z]+$",
+            "description": "Telemetry parameter identifier. Lowercase. Must exist in the machine's telemetry configuration; unknown identifiers are dropped without an error (inferred from one field log)."
+          },
+          "value": {
+            "type": "string",
+            "description": "Value already scaled to the configured unit, as a string. '.' as decimal separator."
+          },
+          "type": {
+            "type": "string",
+            "enum": [
+              "1",
+              "2",
+              "3",
+              "0"
+            ],
+            "description": "'1' integer, '2' decimal. Text: '3' per the official MQTT schema, '0' per the portal valueType and some senders (unconfirmed which the backend honours)."
+          },
+          "time": {
+            "type": "string",
+            "format": "date-time",
+            "description": "Sample time. ISO 8601 timestamp. Send UTC with 'Z' and millisecond precision, e.g. 2026-11-25T08:30:00.000Z. Offsets are accepted; naive local time without zone is not recommended."
+          }
+        },
+        "additionalProperties": false
+      },
+      "description": "One or more entries of this inputType. Batch entries here to stay under 1 message per 5 s per device."
+    }
+  },
+  "additionalProperties": false,
+  "examples": [
+    {
+      "time": "2026-11-25T08:30:00.000Z",
+      "inputType": "Telemetry",
+      "functions": [
+        {
+          "deviceId": "OM00000",
+          "name": "spindletemp",
+          "value": "41.7",
+          "type": "2",
+          "time": "2026-11-25T08:30:00.000Z"
+        },
+        {
+          "deviceId": "OM00000",
+          "name": "motorload",
+          "value": "63",
+          "type": "1",
+          "time": "2026-11-25T08:30:00.000Z"
+        }
+      ]
+    }
+  ]
+}
