@@ -1,12 +1,12 @@
 # Open questions
 
 > Merged list of questions for the OptiPeople backend owner, grouped by area, each with why it matters for connector builders.
-> Last verified: 2026-11-25 · Confidence legend: **Verified** (seen in production code, a live test or official docs) · **Inferred** (consistent evidence, not confirmed by backend) · **Unconfirmed** (open question; see [open-questions.md](open-questions.md))
+> Last verified: 2026-12-17 · Confidence legend: **Verified** (seen in production code, a live test or official docs) · **Inferred** (consistent evidence, not confirmed by backend) · **Unconfirmed** (open question; see [open-questions.md](open-questions.md))
 
 ## TL;DR for agents
 
 - Anything marked **Unconfirmed** in this repo traces to a question here. Do not build on the unconfirmed behaviour; design so either answer works, or ask.
-- The questions that block most connectors: required role for a service user (**A1**), list volume and duplicate-key errors (**L1**, **L2**), stop-reason matching (**S1**), unknown counter/telemetry names (**I1**), timestamp interpretation (**I3**).
+- The questions that block most connectors: required role for a service user (**A1**), list volume and duplicate-key errors (**L1**, **L2**), unknown counter/telemetry names (**I1**), timestamp interpretation (**I3**). Stop-reason matching (**S1**) was answered by a live test on 2026-12-17.
 - IDs (A1, L2, ...) are stable. When a question is answered, move the answer into the relevant doc, mark the item **Answered (date)** here, and keep the ID.
 
 ---
@@ -58,7 +58,7 @@
 
 | ID | Question | Why it matters for connectors |
 |---|---|---|
-| S1 | A stop-reason text in `MachineState.value` (or MCP `send_machine_state`): matched to configured stop causes by exact name? Case-insensitive? Auto-created? Unregistered or dropped when no match? | Decides whether connectors must sync stop-cause names first. |
+| S1 | A stop-reason text in `MachineState.value` (or MCP `send_machine_state`): matched to configured stop causes by exact name? Case-insensitive? Auto-created? Unregistered or dropped when no match? **Answered (2026-12-17)**, live test over IoT Hub on a test machine: matched **case-insensitively** (the stored spelling is shown); **not trimmed** (leading/trailing spaces created a separate cause); an unknown text is **auto-created** as a new cause at the root of the machine's tree (category of the default "Unknown" cause, `isPlanned: false`, `isManualRegister: false`, `isDefault: false`, `sortOrder: 1`) and the stop is registered with it at once (not pending). Not tested: causes in sub-folders, texts over 80 characters, NUL bytes, MCP `send_machine_state` (Inferred: same rule), a new reason while already stopped (S5). Moved into [stop-causes.md](../data/stop-causes.md). | Decides whether connectors must sync stop-cause names first. Answer: not required, but send a fixed, trimmed set, and create planned causes first. |
 | S2 | Exact semantics of `Stopped` and `Offline` versus `Downtime` (planned stop? excluded from OEE?). | Correct OEE. |
 | S3 | Is the PLC event `Stop_Registered` (with `Stop_Cause`) ever sent or handled? | PLC-side stop reasons. |
 | S4 | File formats for `Waste/importConfig` and `MachinePartInfomation/importUnitInfomation`. | Bulk setup of stop causes and unit info. |
@@ -119,8 +119,8 @@ These came up while the channel and data docs were written. The questions alread
 | O6 | Does `expectedSpeed: 0` on `SetOrderToMachine` mean "use the machine default"? | Wrong speed targets ruin performance in OEE. |
 | O7 | What do the integer values of `customFieldType` on order custom fields mean? | Writing typed order fields. |
 | O8 | Is a part count booked to the order running at the count's event time (`functions[].time`), or to the order running when the message is processed? | Late or buffered counts around an order change may land on the wrong order. |
-| S5 | Does a new reason text sent during an ongoing stop re-label that stop or start a new one? | PLCs that learn the reason after the stop starts. |
-| S6 | How should a connector find the `wasteTimeEventId` that `RegisterWasteItemByWasteRegisterForm` needs? | Registering a cause on an existing stop. |
+| S5 | Does a new reason text sent during an ongoing stop re-label that stop or start a new one? Observed 2026-12-17: `Downtime` followed 100 ms later by a reason text in a separate message left the stop pending, with no cause attached or created. Whether that was this rule or the second message arriving too soon was not isolated. | PLCs that learn the reason after the stop starts. |
+| S6 | How should a connector find the `wasteTimeEventId` that `RegisterWasteItemByWasteRegisterForm` needs? Partly answered (2026-12-17): the portal uses the undocumented `GET /api/waste/GetMachineStopsViaDashboard?machineId=<MACHINE_ID>&skip=0&take=20`, which lists recent stops with `wasteTimeEventId`, `wasteConfigurationName` and `isPending`. Still open: is it supported for connectors, and with which role? | Registering a cause on an existing stop. |
 | S7 | How does `Waste/addCustomWasteEvent` interact with stops already built from device `MachineState` messages? | Avoid double-counted downtime. |
 | I13 | Is HTTPS device-to-cloud (`POST https://<hub>/devices/<id>/messages/events`) supported for third parties? | Sites that block port 8883. |
 | I14 | What is the order of the `counterRoundingMethod` values (Round, Floor, Ceil)? | Counter definitions. |
@@ -132,3 +132,4 @@ These came up while the channel and data docs were written. The questions alread
 
 - A customer project repo (scan-station integration): open items for the backend owner, web portal plan §9, orders design note
 - Research notes 2026-11-25: REST (§9), IoT Hub/MQTT (§9), other channels (§11), the scan-station case (§7); see [sources.md](sources.md)
+- Live test on a test machine over IoT Hub, 2026-12-17 (S1, S5 observation, S6 endpoint)

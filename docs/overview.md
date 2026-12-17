@@ -9,7 +9,7 @@
 - There are four ways in: **IoT Hub** (device messages), the **main REST API** (`api.optipeople.dk`, service-account user), the **External API** (`dataexport.optipeople.dk`, account access code) and the **MCP server** (`mcp.optipeople.dk`, OAuth user).
 - Time-stamped machine data (state, stop reasons, counters, telemetry, order start) goes through **IoT Hub**. The REST "manual" equivalents use server time and are not idempotent.
 - Master data (items, products, ERP headers, scans, anything tabular) goes into **lists** (MasterData tables) through the REST APIs.
-- OptiCloud matches device data **by name**: counter internal names, telemetry identifiers and machine/device pairing must be configured in the portal first. Nothing reports an unknown name: telemetry is dropped (Inferred, one field log); unknown counters and stop-cause texts are Unconfirmed (I1, S1).
+- OptiCloud matches device data **by name**: counter internal names, telemetry identifiers and machine/device pairing must be configured in the portal first. Nothing reports an unknown name: telemetry is dropped (Inferred, one field log); unknown stop-cause texts are auto-created as new causes (Verified 2026-12-17, S1); unknown counters are Unconfirmed (I1).
 - Every REST response except login is `{data, errors, meta}`. HTTP 200 with a non-empty `errors` is a failure.
 - Never commit credentials. See [service-account](guides/service-account.md) for the three credential types.
 
@@ -73,7 +73,7 @@ Counters show up within seconds. Telemetry took about 5–7 minutes (Inferred, o
 
 1. The customer's **account** and the **machines** exist in OptiCloud, and each machine is paired with a **device**.
 2. For device data: the **device id** and its **key or SAS token** (from OptiPeople).
-3. **Counter internal names**, **telemetry identifiers** (lowercase) and **stop-cause names** configured on each machine. Unknown telemetry names are dropped (Inferred, one field log); unknown counter names and stop-cause texts are Unconfirmed (I1, S1). Configure the names first either way.
+3. **Counter internal names**, **telemetry identifiers** (lowercase) and **stop-cause names** configured on each machine. Unknown telemetry names are dropped (Inferred, one field log); unknown stop-cause texts are auto-created as unplanned causes (Verified 2026-12-17, S1); unknown counter names are Unconfirmed (I1). Configure the names first either way.
 4. For REST: a **service-account user** in the customer's account, or an **External API access code** with the right endpoints granted.
 5. A mapping table from the source system's ids to OptiCloud GUIDs (machine, factory, list).
 

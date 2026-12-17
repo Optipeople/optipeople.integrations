@@ -170,7 +170,7 @@ One IoT Hub connection may report for several machines (Verified in production: 
 | PUBACK | IoT Hub accepted and stored the message. **Not** a confirmation that OptiCloud matched it to a machine, counter or parameter. |
 | No PUBACK within ~20 s | Treat as failed; reconnect and resend the same message. |
 
-There is **no application-level ack** and no error message back over MQTT. Data that names an unknown counter, telemetry parameter or stop cause is accepted by the hub and nothing reports it back. Unknown telemetry is then dropped (Inferred, one field log); what happens to unknown counters (I1) and stop-cause texts (S1) is Unconfirmed. Always verify end to end: [verify-and-troubleshoot.md](../guides/verify-and-troubleshoot.md).
+There is **no application-level ack** and no error message back over MQTT. Data that names an unknown counter, telemetry parameter or stop cause is accepted by the hub and nothing reports it back. Unknown telemetry is then dropped (Inferred, one field log). An unknown stop-cause text is auto-created as a new stop cause, matched case-insensitively and not trimmed (Verified live 2026-12-17, S1; see [stop-causes.md](../data/stop-causes.md)). What happens to unknown counters (I1) is still Unconfirmed. Always verify end to end: [verify-and-troubleshoot.md](../guides/verify-and-troubleshoot.md).
 
 Reconnect with backoff (for example 5 s, doubling to 2 min). Buffer messages while offline and send them in order with their original event times.
 

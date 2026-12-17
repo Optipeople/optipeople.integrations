@@ -9,7 +9,7 @@
 - The newest swagger read is the 2026-11-17 version. The live swagger is IP-restricted and no copy is kept in this repo; see [openapi/README.md](../../openapi/README.md).
 - The External API Reference PDF (54 endpoints) is the official contract for `dataexport.optipeople.dk`.
 - OptiCore has **no curated notes on ingestion**; everything there is raw documents with freshness "unconfirmed".
-- All research was read-only on 2026-11-25. No write calls were made against live APIs.
+- All research was read-only on 2026-11-25. No write calls were made against live APIs. Later live tests (on test machines) are listed under Documents with their date.
 
 ---
 
@@ -51,6 +51,7 @@ Paths are repo-relative in the Optipeople GitHub org (or the local workspace whe
 | An OptiCore project log of a customer OPC-UA connection | Lowercase telemetry names, 5-7 min telemetry delay, counter names must match | updated 2026-11-20 | unconfirmed |
 | OptiCore note "Datapakker (API og MCP)" | Metering / data packages | 2026-10-19 | **superseded** (check its successor) |
 | Optipeople Demo MCP system context and tool schemas | Data model, `send_*` semantics (80-char stop reasons, timestamps not in future) | live 2026-11-25 | live |
+| Live test on a test machine over IoT Hub (device with its own identity) | S1 answer: stop-reason texts matched case-insensitively, not trimmed, unknown texts auto-created; `Downtime` + separate reason message leaves the stop pending; portal endpoints `waste/GetMachineStopsViaDashboard`, `machine/GetLastWasteReasonByMachineId` | 2026-12-17 | live |
 | MCP OAuth discovery documents (`mcp.optipeople.dk/.well-known/*`) | OAuth endpoints, scopes | live GET 2026-11-25 | live |
 | `GET https://api.optipeople.dk/api/Connection/IsAPIOnline` | Health check, envelope | live GET 2026-11-25 | live |
 

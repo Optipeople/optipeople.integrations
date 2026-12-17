@@ -1,12 +1,12 @@
 # Machine states
 
 > How to tell OptiCloud when a machine runs, stops, or stops for a known reason.
-> Last verified: 2026-11-25 · Confidence legend: **Verified** (seen in production code, a live test or official docs) · **Inferred** (consistent evidence, not confirmed by backend) · **Unconfirmed** (open question; see [open-questions.md](../reference/open-questions.md))
+> Last verified: 2026-12-17 · Confidence legend: **Verified** (seen in production code, a live test or official docs) · **Inferred** (consistent evidence, not confirmed by backend) · **Unconfirmed** (open question; see [open-questions.md](../reference/open-questions.md))
 
 ## TL;DR for agents
 
 - Send an IoT Hub message with `inputType: "MachineState"`, `name: "state"`, `value: "Runtime"` (running) or `"Downtime"` (stopped). (Verified)
-- To stop **with a reason**, send the reason text as `value` instead of `Downtime` (Verified), max 80 characters: Verified for MCP, Inferred for IoT Hub. How the text is matched to configured stop causes is Unconfirmed; see [stop-causes.md](stop-causes.md).
+- To stop **with a reason**, send the reason text as `value` instead of `Downtime` (Verified), max 80 characters: Verified for MCP, Inferred for IoT Hub. The text is matched case-insensitively to the machine's stop causes; an unknown text is **auto-created** as a new cause and the stop is registered with it, and the text is not trimmed (Verified live 2026-12-17, IoT Hub). Send a fixed, trimmed set of names; see [stop-causes.md](stop-causes.md).
 - Send **on change only**, with the event time in `functions[].time` (UTC, ms, `Z`). (Verified)
 - `Stopped` and `Offline` are also accepted values; their exact effect on OEE is Unconfirmed. Prefer `Runtime` / `Downtime` / reason text.
 - Low-volume alternative: MCP tool `send_machine_state` (timestamped). REST `UpdateStateMachineManual` uses **server time** only.
@@ -67,7 +67,7 @@ Schema: [machine-state.schema.json](../../schemas/iot-hub/machine-state.schema.j
 | `Downtime` | Machine stopped, reason not known. Becomes an unregistered stop. | Verified |
 | `Stopped` | Accepted (official tester offers it). Difference to `Downtime` (planned? excluded from OEE?) | Unconfirmed |
 | `Offline` | Accepted (official tester offers it). Meaning in OEE | Unconfirmed |
-| any other text, max 80 chars (Inferred for IoT Hub) | Stopped **with this stop reason** ("automatic stop reason"). Example values used in production demos: `Coolant Stop`, `E7001: Overheat alarm`, `Setup - New Order/Item`, `Missing Material`, `Breaktime`. | Verified that it stops with reason; matching to configured causes Unconfirmed |
+| any other text, max 80 chars (Inferred for IoT Hub) | Stopped **with this stop reason** ("automatic stop reason"). Example values used in production demos: `Coolant Stop`, `E7001: Overheat alarm`, `Setup - New Order/Item`, `Missing Material`, `Breaktime`. | Verified live 2026-12-17 (IoT Hub): stops with this cause at once (not pending); matched case-insensitively to existing causes; an unknown text is auto-created as a new root cause; not trimmed. See [stop-causes.md](stop-causes.md) |
 
 Real Omron PLCs send only `Runtime` and `Downtime` and let operators or rules set the cause (Verified).
 
@@ -95,7 +95,9 @@ Read manual logs back with External API #8 `GET /Machine/ExternalGetManualLogs?f
 
 - **Send on change only.** Keep the last sent state and skip repeats. Gateways keep `runtimeSent`/`downtimeSent` flags (Verified).
 - **Debounce.** If you derive the state from a raw signal, wait the machine's stop timer before sending `Downtime` (portal: Machine → IO Output → MachineState → Downtime "Activate after (ms)"; delivered via the device twin, see [iot-hub.md](../channels/iot-hub.md#10-device-twin-the-stop-timer)). Back-date the `Downtime` event time to when the signal was actually lost (OptiGateV2 does "signal lost + 2 s") (Verified).
-- **Reason changes during a stop.** Sending a new reason text while already stopped: whether it re-labels the current stop or starts a new one is Unconfirmed. Send the reason with the first stop message when you know it.
+- **Reason changes during a stop.** Sending a new reason text while already stopped: whether it re-labels the current stop or starts a new one is Unconfirmed (S5). Send the reason with the first stop message when you know it.
+- **Don't send `Downtime` and then the reason in a separate message.** A device that sent `Downtime` and, 100 ms later, the reason text as a new `MachineState` got a pending stop: the reason was not attached and no cause was created (Verified failure pattern, PLC test 2026-12-17). Put the reason in `value` of the stop message itself; if the PLC learns it later, wait for it (within the stop timer) before sending the stop.
+- **Reason texts become stop causes.** Unknown texts are auto-created, matched case-insensitively and not trimmed (Verified live 2026-12-17). `Trim()` the text, strip NUL bytes, and never send alarm texts with numbers or timestamps, or the stop-cause tree fills with duplicates.
 - **80 characters** max for a reason (Verified for MCP, Inferred for IoT Hub). Truncate longer texts. Keep reason texts stable (same spelling every time).
 - One state per message is normal. Several state changes for the same machine can go in one `functions[]` with distinct times, but keep them in time order (Inferred).
 - Rate limit 1 message / 5 s per device still applies. State changes faster than that must be queued.
@@ -118,5 +120,6 @@ Details: [verify-and-troubleshoot.md](../guides/verify-and-troubleshoot.md).
 - `optipeople.core/src/lib/devices/stop-time.ts`, `stop-time.test.ts`
 - `optipeople.service` docs (automated service checks)
 - Optipeople MCP tool schema `send_machine_state`
+- Live test on a test machine over IoT Hub, 2026-12-17 (S1: unknown reason texts, case, spaces; `Downtime` followed by a separate reason message; portal stop endpoints)
 - The OptiPeople swagger ([openapi/README.md](../../openapi/README.md)) (`Machine/UpdateStateMachineManual`, `OperatorPanelApp/UpdateStateMachineManual`, `Machine/AddManualLog`, `AddManualLogViewModel`, `Machine/GetManualLogs`)
 - External API reference #8 (`Machine/ExternalGetManualLogs`)

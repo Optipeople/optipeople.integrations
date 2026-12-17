@@ -89,7 +89,7 @@ Semantics (Verified, tool description): starts the order on the machine from `ti
 |---|---|---|---|
 | `state` | string | yes | `running`, `stopped`, or a **stop reason** (≤ 80 characters) to stop with that reason |
 
-Changes the machine's recorded state, stops and OEE from `timestamp` (Verified). How a reason text maps to a configured stop cause (exact name match, new cause, or unregistered stop) is Unconfirmed. Use the exact names from the machine's stop-cause configuration. See [machine-states.md](../data/machine-states.md) and [stop-causes.md](../data/stop-causes.md).
+Changes the machine's recorded state, stops and OEE from `timestamp` (Verified). Over IoT Hub, a reason text is matched case-insensitively to the machine's stop causes, an unknown text is auto-created as a new cause, and the text is not trimmed (Verified live 2026-12-17, S1). `send_machine_state` probably follows the same rule (Inferred, not tested). Use the exact names from the machine's stop-cause configuration, or you add a new cause. See [machine-states.md](../data/machine-states.md) and [stop-causes.md](../data/stop-causes.md).
 
 ### `send_part_counter`
 
