@@ -43,7 +43,7 @@ One envelope per message, one `inputType` per message, every `value` a **string*
 
 | inputType | name | value |
 |---|---|---|
-| `MachineState` | `"state"` | `Runtime`, `Downtime`, or a configured stop-cause name (≤ 80 chars). Send on change only, and once after a restart. |
+| `MachineState` | `"state"` | `Runtime`, `Downtime`, or a stop-cause name (≤ 80 chars) in the stop message itself. Unknown names are auto-created as causes (case-insensitive, not trimmed), so send a fixed, trimmed set. Send on change only, and once after a restart. |
 | `PartCounter` | the counter's **internal name** | delta since last message; negative = rejects, sent 1 s before the good count |
 | `Telemetry` | configured **lowercase** identifier | the reading, plus `"type":"2"` (decimal) or `"1"` (integer) |
 | `BatchSetting` | the order number (never empty) | `"startBatch"`; optional `e` (expected speed/h), `totalAmountToProduce`, `customFields:[{n,v}]` |
@@ -62,7 +62,7 @@ OptiCloud matches device data **by name** and reports nothing back when a name i
 - **Device** exists in IoT Hub *and* as a platform device paired to the machine, with `ioTHubId` = the device id, `proxyDeviceId` only for child devices, `timeZone` = the platform's time-zone **GUID**, intervals 60000 ms. `UpdateDevice` is a whole-object save: send the full `GetDeviceSettings` answer back with only your fields changed.
 - **Part counter** with the exact internal name you will send (`Machine/AddPartCounter`). Creating a machine with a "performance friendly name" does **not** create it.
 - **Telemetry parameters** with lowercase identifiers (`Machine/CreateTelemetryConfiguration`). Unknown identifiers are dropped.
-- **Stop causes** with the exact texts you will send.
+- **Stop causes** with the exact texts you will send. An unknown text is auto-created as an unplanned cause at the root of the tree (Verified 2026-12-17), so this is not strictly required, but create planned causes (breaks) and the folder/category you want first, and never send free or varying text.
 - **Shifts** planned for the time data arrives (see the shift lessons below – this is the one that bit us hardest).
 
 Put these checks in the connector's start-up and stop with a clear error if one is missing.
@@ -101,6 +101,8 @@ These came from building a full simulated customer end to end. They are **Verifi
 |---|---|
 | Hub accepts, nothing in OptiCloud | device paired? device id spelled the same in topic and `functions[].deviceId`? names configured? |
 | "Not in Shift" / OEE 0 during planned hours | shifts existed before the shift started? factory time zone right? `get_shift_schedule` |
+| Stop pending although a reason was sent | reason sent in a separate message after `Downtime`: put it in `value` of the stop message itself |
+| Duplicate stop causes in the tree | varying reason texts (spaces, NUL, alarm numbers); unknown texts are auto-created |
 | State `since` never moves | `name` = `"state"`, value `Runtime`/`Downtime`/configured cause, string values, UTC `Z`, ≤ 1 msg/5 s |
 | Counts missing or doubled | internal name matches; deltas not totals; same-body resend; rejects 1 s earlier |
 | Telemetry missing | lowercase identifier configured; wait 5–7 min |

@@ -137,7 +137,7 @@ See [stop-causes.md](stop-causes.md): `Waste/SaveMachineWasteConfigurationItem`,
 | You hold the device's key or SAS token (IoT path) | from OptiPeople | connection refused |
 | Counter internal names match what you send | `GET /api/Machine/GetPartCounters/{machineId}` | no error; counts likely lost (Unconfirmed, I1) |
 | Telemetry identifiers configured, lowercase | `GET /api/Machine/GetTelemetryConfiguration?machineId=` | no error; values dropped (Inferred, one field log) |
-| Stop causes configured, with the names you send | `GET /api/Waste/GetWasteFoldersAndConfigurationsByMachineId/{machineId}` | stop unregistered or mis-mapped (Unconfirmed which, S1) |
+| Stop causes configured, with the names you send | `GET /api/Waste/GetWasteFoldersAndConfigurationsByMachineId/{machineId}` | an unknown text is auto-created as a new, unplanned root cause (Verified 2026-12-17, S1) |
 | Shifts planned | `GET /api/MachineShift/ExternalGetMachineShiftByMachineId?machineId=` | data lands in overtime; OEE looks wrong |
 | Order custom fields configured (if you use `send_order` fields) | portal | refused |
 

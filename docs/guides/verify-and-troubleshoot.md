@@ -53,7 +53,14 @@ Base `https://dataexport.optipeople.dk/api`, header `Authorization: Opti <OPTI_A
 | `GET /Report/ExternalExportUnitCounter?machineId=<MACHINE_ID>&startDate=2026-11-25T00:00:00` | Part counters | Daily totals per counter. `ExternalExportUnitCounterPerHour` for hourly. |
 | `GET /DataExport/GetTelemetryData?machineId=<MACHINE_ID>&parameter=<friendly name>&from=...&to=...` | Telemetry | Needs the account's Telemetry feature. Note: `parameter` is the **friendly name** here. |
 | `GET /Device/GetAll` | Device exists, status | |
-| `GET /Machine/GetWasteConfigurations?machineId=<MACHINE_ID>` | Stop-cause names and ids | |
+| `GET /Machine/GetWasteConfigurations?machineId=<MACHINE_ID>` | Stop-cause names and ids | Re-read after a test: unknown reason texts are auto-created as causes (Verified, 2026-12-17). |
+
+Two **undocumented** main-API endpoints (Bearer) that the portal itself uses were seen working live on 2026-12-17. They are handy for checking a stop test by hand; don't build a customer connector on them without the backend owner:
+
+| Endpoint | Shows |
+|---|---|
+| `GET https://api.optipeople.dk/api/waste/GetMachineStopsViaDashboard?machineId=<MACHINE_ID>&skip=0&take=20` | Recent stops with `wasteConfigurationName`, `isPending` (no cause yet) and `wasteTimeEventId` (see open question S6). |
+| `GET https://api.optipeople.dk/api/machine/GetLastWasteReasonByMachineId?machineId=<MACHINE_ID>` | `Running`, or the name of the current/last stop cause. |
 
 ```bash
 curl -s -H "Authorization: Opti $OPTI_ACCESS_CODE" \
@@ -88,7 +95,8 @@ The reference sender in this repo has a `--dry-run` mode that prints payloads wi
 | Heartbeats arrive but `machineId` is null | Device not paired with a machine | OptiPeople pairs it (`Device/UpdateDevice`). |
 | Data lands on the wrong machine | Wrong child id in `functions[].deviceId` | Use the child id paired with that machine. |
 | State never changes | `name` not `state`; `value` misspelled (`running` instead of `Runtime` on IoT Hub); message not JSON | Use `Runtime`/`Downtime`; validate against [machine-state.schema.json](../../schemas/iot-hub/machine-state.schema.json). |
-| Stop shows "not registered" although a reason was sent | Reason text not matched to a configured cause (Unconfirmed behaviour); reason sent in a later message than the stop | Send the exact configured cause name with the first stop message; or use `RegisterAllPendingWaste` ([stop-causes.md](../data/stop-causes.md)). |
+| Stop shows "not registered" although a reason was sent | Reason sent in a separate message after `Downtime` (Verified failure pattern, 2026-12-17) | Send the reason as `value` of the stop message itself; or use `RegisterAllPendingWaste` ([stop-causes.md](../data/stop-causes.md)). |
+| Duplicate or odd stop causes appear in the machine's tree | Unknown reason texts are auto-created; matching ignores case but not spaces (Verified, 2026-12-17). Varying texts (spaces, NUL bytes, alarm numbers, timestamps) each become a cause | Send a fixed set of names, `Trim()` and strip NUL; clean up the tree in the portal. |
 | Counter does not move | `name` is not the counter's internal name (or wrong case); counter not configured on the machine; value `0` | Read `GetPartCounters` and use the internal name exactly. |
 | Counts too high (doubled) | Sending running totals instead of deltas; resending with a new timestamp after a timeout | Send deltas; persist the sent watermark; retry with the **same** message. |
 | Rejects missing | Reject entry has the same timestamp as the good-count entry | Put rejects 1 s earlier ([counters.md](../data/counters.md)). |
@@ -113,4 +121,5 @@ More pitfalls: [gotchas.md](gotchas.md).
 - `Docs/Scripts/Opti-Device-Monitor/README.md` (raw messages not stored; reads the raw stream on its own consumer group)
 - `DemoMachineWebJob/DemoMachineWebJob/Machine.cs`
 - An OptiCore project log of a customer OPC-UA connection
+- Live test on a test machine over IoT Hub, 2026-12-17 (S1: unknown reason texts, case, spaces; `Downtime` followed by a separate reason message; portal stop endpoints)
 - Optipeople MCP tool schemas `get_machine_status`, `query_data`, `describe_sources`
